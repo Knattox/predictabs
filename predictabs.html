@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PredictABS — Prediction Markets on Abstract</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d0a;
+    --bg-elev: #12161a;
+    --bg-card: #161b1f;
+    --bg-card-hover: #1c2227;
+    --border: #232a30;
+    --border-soft: #1c2227;
+    --text: #f5f7f5;
+    --text-dim: #8a948e;
+    --text-faint: #5a625c;
+    --abstract: #9FE870;
+    --abstract-dim: #7bbf52;
+    --abstract-deep: #2b3d1c;
+    --yes: #9FE870;
+    --no: #ff5a6e;
+    --no-deep: #3d1c22;
+    --warning: #fbbf24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Bricolage Grotesque', sans-serif;
+    font-feature-settings: "ss01", "ss02";
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  body {
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(159, 232, 112, 0.08), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(159, 232, 112, 0.04), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; font-feature-settings: "ss02"; }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border-soft);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    backdrop-filter: blur(12px);
+    background: rgba(10, 13, 10, 0.7);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--abstract);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 18px;
+    box-shadow: 0 0 24px rgba(159, 232, 112, 0.4);
+  }
+
+  .logo-text { color: var(--text); }
+  .logo-text .abs { color: var(--abstract); }
+
+  nav {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 100px;
+    padding: 4px;
+  }
+
+  .nav-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    padding: 8px 18px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--text); }
+  .nav-btn.active {
+    background: var(--bg-card);
+    color: var(--text);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  .xp-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    padding: 8px 14px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .xp-chip .label { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .xp-chip .val { color: var(--abstract); }
+
+  .wallet-btn {
+    background: var(--abstract);
+    color: var(--bg);
+    border: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 20px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .wallet-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(159, 232, 112, 0.25);
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px;
+  }
+
+  /* HERO */
+  .hero {
+    margin-bottom: 40px;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--abstract-deep);
+    color: var(--abstract);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--abstract);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero h1 {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.0;
+    margin-bottom: 12px;
+  }
+  .hero h1 .abs { color: var(--abstract); font-style: italic; }
+  .hero p {
+    color: var(--text-dim);
+    font-size: 17px;
+    max-width: 560px;
+    line-height: 1.5;
+  }
+
+  /* STATS BAR */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border-soft);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    overflow: hidden;
+    margin: 32px 0 40px;
+  }
+
+  .stat {
+    background: var(--bg-elev);
+    padding: 20px 24px;
+  }
+
+  .stat-label {
+    color: var(--text-dim);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .stat-delta {
+    font-size: 12px;
+    color: var(--abstract);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+
+  /* CATEGORY FILTER */
+  .categories {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .cat-btn {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 100px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .cat-btn:hover {
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .cat-btn.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  /* MARKET GRID */
+  .markets-section h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .markets-section h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-soft);
+  }
+
+  .market-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .market-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .market-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--abstract), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .market-card:hover {
+    border-color: var(--border);
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+  }
+  .market-card:hover::before { opacity: 0.6; }
+
+  .market-card.featured {
+    grid-column: span 2;
+    background: linear-gradient(135deg, var(--bg-card), var(--bg-elev));
+    border-color: var(--abstract-deep);
+  }
+  .market-card.featured::before { opacity: 1; }
+
+  .market-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .market-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .cat-tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--abstract);
+    background: var(--abstract-deep);
+    padding: 3px 10px;
+    border-radius: 100px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .cat-tag.crypto { color: #fbbf24; background: #3d2f0a; }
+  .cat-tag.nft { color: #c084fc; background: #2a1a3d; }
+  .cat-tag.gaming { color: #60a5fa; background: #0f2a4d; }
+  .cat-tag.meme { color: #f472b6; background: #3d1a2c; }
+
+  .market-emoji {
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  .market-title {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+  .market-card.featured .market-title { font-size: 22px; }
+
+  /* PROBABILITY BAR */
+  .prob-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .prob-pct {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--yes);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .prob-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .prob-mini-chart {
+    height: 36px;
+    flex: 1;
+    max-width: 80px;
+  }
+
+  .prob-bar {
+    height: 6px;
+    background: var(--no-deep);
+    border-radius: 100px;
+    overflow: hidden;
+    position: relative;
+  }
+  .prob-bar-fill {
+    height: 100%;
+    background: var(--yes);
+    border-radius: 100px;
+    transition: width 0.4s ease;
+  }
+
+  .market-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .bet-btn {
+    border: none;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .bet-btn .side { font-size: 12px; opacity: 0.7; font-weight: 500; }
+  .bet-btn .price { font-size: 15px; }
+
+  .bet-yes {
+    background: rgba(159, 232, 112, 0.12);
+    color: var(--yes);
+    border: 1px solid rgba(159, 232, 112, 0.2);
+  }
+  .bet-yes:hover {
+    background: var(--yes);
+    color: var(--bg);
+  }
+
+  .bet-no {
+    background: rgba(255, 90, 110, 0.1);
+    color: var(--no);
+    border: 1px solid rgba(255, 90, 110, 0.2);
+  }
+  .bet-no:hover {
+    background: var(--no);
+    color: var(--bg);
+  }
+
+  .market-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-faint);
+    padding-top: 4px;
+    border-top: 1px dashed var(--border-soft);
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .modal-overlay.open {
+    display: flex;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    max-width: 920px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-left { padding: 32px; border-right: 1px solid var(--border-soft); }
+  .modal-right { padding: 32px; background: var(--bg-card); }
+
+  .modal-close {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 18px;
+    z-index: 10;
+  }
+
+  .modal-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin: 12px 0 16px;
+  }
+
+  .modal-meta {
+    display: flex;
+    gap: 16px;
+    color: var(--text-dim);
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .modal-chart {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 20px;
+    height: 220px;
+    margin-bottom: 20px;
+  }
+
+  .chart-svg { width: 100%; height: 100%; }
+
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .activity-list h3 {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .activity-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--bg-card);
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .activity-item .who { color: var(--text-dim); }
+  .activity-item .action { display: flex; gap: 6px; align-items: center; }
+  .activity-item .yes-pill { color: var(--yes); font-weight: 600; }
+  .activity-item .no-pill { color: var(--no); font-weight: 600; }
+  .activity-item .amt { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+  /* BET PANEL */
+  .bet-panel h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .side-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg-elev);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+  .side-toggle button {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .side-toggle button.active-yes { background: var(--yes); color: var(--bg); }
+  .side-toggle button.active-no { background: var(--no); color: var(--bg); }
+
+  .amount-input-wrap {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+  }
+  .amount-input-wrap:focus-within { border-color: var(--abstract); }
+  .amount-input-wrap .label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .amount-input-wrap input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    width: 100%;
+    outline: none;
+  }
+  .amount-input-wrap input::placeholder { color: var(--text-faint); }
+
+  .quick-amounts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .quick-amount {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-amount:hover { color: var(--text); border-color: var(--border); }
+
+  .payout-preview {
+    background: var(--bg-elev);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    border: 1px dashed var(--border);
+  }
+  .payout-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+  .payout-row .label { color: var(--text-dim); }
+  .payout-row .val { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .payout-row.highlight { border-top: 1px solid var(--border-soft); margin-top: 6px; padding-top: 12px; }
+  .payout-row.highlight .val { color: var(--yes); font-size: 16px; }
+
+  .place-bet {
+    width: 100%;
+    background: var(--abstract);
+    color: var(--bg);
+    border: none;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: -0.01em;
+  }
+  .place-bet:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(159, 232, 112, 0.3);
+  }
+  .place-bet:disabled {
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* PORTFOLIO */
+  .portfolio-wrap { display: none; }
+  .portfolio-wrap.active { display: block; }
+  .markets-wrap.hidden { display: none; }
+
+  .portfolio-empty {
+    text-align: center;
+    padding: 80px 20px;
+    background: var(--bg-card);
+    border-radius: 20px;
+    border: 1px dashed var(--border);
+  }
+  .portfolio-empty h3 {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+  .portfolio-empty p { color: var(--text-dim); margin-bottom: 20px; }
+
+  .position-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    padding: 18px 22px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 24px;
+    align-items: center;
+  }
+  .position-card .pos-title { font-weight: 600; font-size: 15px; }
+  .position-card .pos-meta { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+  .pos-side-yes { color: var(--yes); font-weight: 700; }
+  .pos-side-no { color: var(--no); font-weight: 700; }
+  .pos-stat { text-align: right; }
+  .pos-stat .pos-stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
+  .pos-stat .pos-stat-val { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 14px; margin-top: 2px; }
+  .pos-pnl-pos { color: var(--yes); }
+  .pos-pnl-neg { color: var(--no); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--bg-elev);
+    border: 1px solid var(--abstract);
+    color: var(--text);
+    padding: 14px 24px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 300;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .toast::before {
+    content: '✓';
+    color: var(--abstract);
+    font-weight: 700;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    main { padding: 20px; }
+    .hero h1 { font-size: 38px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .market-card.featured { grid-column: span 1; }
+    .modal { grid-template-columns: 1fr; }
+    .modal-left { border-right: none; border-bottom: 1px solid var(--border-soft); }
+    header { padding: 14px 16px; }
+    .header-right .xp-chip { display: none; }
+    nav { display: none; }
+  }
+
+  .mobile-nav {
+    display: none;
+    gap: 4px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-soft);
+    border-radius: 100px;
+    padding: 4px;
+    margin: 0 auto 24px;
+    width: fit-content;
+  }
+  @media (max-width: 900px) { .mobile-nav { display: flex; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">✳</div>
+    <div class="logo-text">predict<span class="abs">ABS</span></div>
+  </div>
+  <nav id="mainNav">
+    <button class="nav-btn active" data-view="markets">Markets</button>
+    <button class="nav-btn" data-view="portfolio">Portfolio</button>
+    <button class="nav-btn" data-view="activity">Activity</button>
+    <button class="nav-btn" data-view="leaderboard">Leaderboard</button>
+  </nav>
+  <div class="header-right">
+    <div class="xp-chip">
+      <span class="label">XP</span>
+      <span class="val mono" id="xpVal">1,247</span>
+    </div>
+    <button class="wallet-btn" id="walletBtn">0xpenguin.abs</button>
+  </div>
+</header>
+
+<main>
+  <nav class="mobile-nav" id="mobileNav">
+    <button class="nav-btn active" data-view="markets">Markets</button>
+    <button class="nav-btn" data-view="portfolio">Portfolio</button>
+  </nav>
+
+  <div class="markets-wrap" id="marketsWrap">
+    <section class="hero">
+      <div class="hero-eyebrow">Live on Abstract Mainnet</div>
+      <h1>Predict the future of <span class="abs">Abstract</span>.</h1>
+      <p>Trade YES/NO shares on real-world events — from PENGU price targets to TGE timing. Gasless via Abstract Global Wallet. Earn XP on every trade.</p>
+    </section>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Total Volume</div>
+        <div class="stat-value">$4.2M</div>
+        <div class="stat-delta">↑ 23% this week</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Active Markets</div>
+        <div class="stat-value">47</div>
+        <div class="stat-delta">+5 today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Traders</div>
+        <div class="stat-value">12,481</div>
+        <div class="stat-delta">↑ 8% this week</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Avg. Fee</div>
+        <div class="stat-value">$0.00</div>
+        <div class="stat-delta">Gasless via AGW</div>
+      </div>
+    </div>
+
+    <div class="categories" id="categories">
+      <button class="cat-btn active" data-cat="all">All Markets</button>
+      <button class="cat-btn" data-cat="abstract">✳ Abstract</button>
+      <button class="cat-btn" data-cat="crypto">Crypto Prices</button>
+      <button class="cat-btn" data-cat="nft">NFTs</button>
+      <button class="cat-btn" data-cat="gaming">Gaming</button>
+      <button class="cat-btn" data-cat="meme">Memes & Culture</button>
+    </div>
+
+    <section class="markets-section">
+      <h2>Trending now</h2>
+      <div class="market-grid" id="marketGrid"></div>
+    </section>
+  </div>
+
+  <div class="portfolio-wrap" id="portfolioWrap">
+    <section class="hero">
+      <h1>Your <span class="abs">positions</span>.</h1>
+      <p>Active bets, pending resolutions, and lifetime P&L.</p>
+    </section>
+    <div id="portfolioContent"></div>
+  </div>
+</main>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">×</button>
+    <div class="modal-left" id="modalLeft"></div>
+    <div class="modal-right" id="modalRight"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== DATA =====
+const markets = [
+  {
+    id: 1,
+    emoji: '✳',
+    title: 'Will Abstract Chain TGE happen before September 2026?',
+    category: 'abstract',
+    yesPrice: 0.67,
+    volume: 1240000,
+    endsIn: '127 days',
+    featured: true,
+    history: [0.32, 0.41, 0.38, 0.45, 0.52, 0.59, 0.62, 0.58, 0.65, 0.67],
+    desc: 'Resolves YES if Abstract Chain officially launches its native token before Sep 1, 2026.'
+  },
+  {
+    id: 2,
+    emoji: '🐧',
+    title: 'Will PENGU close above $0.10 on June 30, 2026?',
+    category: 'crypto',
+    yesPrice: 0.43,
+    volume: 890000,
+    endsIn: '47 days',
+    history: [0.51, 0.48, 0.55, 0.42, 0.38, 0.41, 0.39, 0.45, 0.43],
+    desc: 'Resolves YES if PENGU spot price is ≥ $0.10 at 23:59 UTC on June 30, 2026 (CoinGecko).'
+  },
+  {
+    id: 3,
+    emoji: '🎮',
+    title: 'Will any Abstract dApp reach 100k DAU in 2026?',
+    category: 'abstract',
+    yesPrice: 0.71,
+    volume: 412000,
+    endsIn: '231 days',
+    history: [0.45, 0.52, 0.58, 0.64, 0.61, 0.68, 0.71],
+    desc: 'Resolves YES if any single dApp on Abstract reports verified 100k+ daily active users.'
+  },
+  {
+    id: 4,
+    emoji: '💎',
+    title: 'Pudgy Penguins floor > 15 ETH by July 1?',
+    category: 'nft',
+    yesPrice: 0.28,
+    volume: 156000,
+    endsIn: '48 days',
+    history: [0.42, 0.38, 0.31, 0.35, 0.28],
+    desc: 'Resolves YES if Pudgy Penguins floor price on OpenSea is ≥ 15 ETH at any point before July 1.'
+  },
+  {
+    id: 5,
+    emoji: '₿',
+    title: 'Bitcoin > $150,000 by end of 2026?',
+    category: 'crypto',
+    yesPrice: 0.58,
+    volume: 2100000,
+    endsIn: '231 days',
+    history: [0.31, 0.42, 0.48, 0.51, 0.62, 0.55, 0.58],
+    desc: 'Resolves YES if BTC closes above $150,000 on Dec 31, 2026 (Coinbase USD pair).'
+  },
+  {
+    id: 6,
+    emoji: '🚀',
+    title: 'Will Abstract reach Top 10 L2 by TVL in 2026?',
+    category: 'abstract',
+    yesPrice: 0.34,
+    volume: 287000,
+    endsIn: '231 days',
+    history: [0.18, 0.22, 0.28, 0.31, 0.34],
+    desc: 'Resolves YES based on L2Beat rankings on Dec 31, 2026.'
+  },
+  {
+    id: 7,
+    emoji: '🎰',
+    title: 'Will Onchain Heroes hit 1M total mints?',
+    category: 'gaming',
+    yesPrice: 0.61,
+    volume: 98000,
+    endsIn: '94 days',
+    history: [0.42, 0.48, 0.55, 0.58, 0.61],
+    desc: 'Verified via Abstract block explorer cumulative mint counter.'
+  },
+  {
+    id: 8,
+    emoji: '🐸',
+    title: 'Will Vitalik tweet about Abstract this month?',
+    category: 'meme',
+    yesPrice: 0.19,
+    volume: 64000,
+    endsIn: '17 days',
+    history: [0.25, 0.22, 0.18, 0.21, 0.19],
+    desc: 'Resolves YES if @VitalikButerin posts containing "Abstract" or "@AbstractChain" between now and end of month.'
+  },
+  {
+    id: 9,
+    emoji: '🌊',
+    title: 'Will stablecoin supply on Abstract pass $500M?',
+    category: 'abstract',
+    yesPrice: 0.52,
+    volume: 178000,
+    endsIn: '180 days',
+    history: [0.31, 0.38, 0.42, 0.48, 0.52],
+    desc: 'Resolves YES if total stablecoin market cap on Abstract Chain reaches $500M (DeFiLlama).'
+  },
+  {
+    id: 10,
+    emoji: '🔥',
+    title: 'PENGU all-time high before end of 2026?',
+    category: 'crypto',
+    yesPrice: 0.38,
+    volume: 532000,
+    endsIn: '231 days',
+    history: [0.28, 0.32, 0.41, 0.35, 0.38],
+    desc: 'Resolves YES if PENGU exceeds its prior ATH at any point this year.'
+  },
+  {
+    id: 11,
+    emoji: '🎨',
+    title: 'Will Freee mint > 50k NFTs in May?',
+    category: 'nft',
+    yesPrice: 0.74,
+    volume: 41000,
+    endsIn: '17 days',
+    history: [0.52, 0.61, 0.68, 0.71, 0.74],
+    desc: 'Tracks aggregate Freee.xyz mints between May 1–31, 2026.'
+  },
+  {
+    id: 12,
+    emoji: '🏆',
+    title: 'Will Pudgy Penguins win Best Brand at NFT Awards?',
+    category: 'meme',
+    yesPrice: 0.81,
+    volume: 23000,
+    endsIn: '62 days',
+    history: [0.72, 0.78, 0.76, 0.80, 0.81],
+    desc: 'Resolves at the 2026 NFTNow Awards ceremony.'
+  }
+];
+
+let positions = [];
+let currentMarket = null;
+let currentSide = 'yes';
+let currentAmount = 0;
+let activeView = 'markets';
+let activeCategory = 'all';
+
+// ===== RENDERING =====
+function formatMoney(n) {
+  if (n >= 1000000) return '$' + (n/1000000).toFixed(1) + 'M';
+  if (n >= 1000) return '$' + (n/1000).toFixed(0) + 'K';
+  return '$' + n.toFixed(2);
+}
+
+function sparkline(history, w=80, h=36, color='var(--abstract)') {
+  if (history.length < 2) return '';
+  const min = Math.min(...history);
+  const max = Math.max(...history);
+  const range = max - min || 0.01;
+  const step = w / (history.length - 1);
+  const points = history.map((v, i) => {
+    const x = i * step;
+    const y = h - ((v - min) / range) * (h - 4) - 2;
+    return `${x},${y}`;
+  }).join(' ');
+  return `<svg class="prob-mini-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+    <polyline points="${points}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function renderMarketCard(m) {
+  const pct = Math.round(m.yesPrice * 100);
+  const yesCents = Math.round(m.yesPrice * 100);
+  const noCents = 100 - yesCents;
+  const catLabel = { abstract: 'Abstract', crypto: 'Crypto', nft: 'NFT', gaming: 'Gaming', meme: 'Meme' }[m.category];
+  return `
+    <div class="market-card ${m.featured ? 'featured' : ''}" data-id="${m.id}">
+      <div class="market-header">
+        <div class="market-meta">
+          <span class="cat-tag ${m.category}">${catLabel}</span>
+          <span style="color: var(--text-faint); font-size: 12px;">Ends in ${m.endsIn}</span>
+        </div>
+        <div class="market-emoji">${m.emoji}</div>
+      </div>
+      <div class="market-title">${m.title}</div>
+      <div class="prob-row">
+        <div>
+          <div class="prob-pct">${pct}<span style="font-size:18px; opacity:0.6;">%</span></div>
+          <div class="prob-label">chance YES</div>
+        </div>
+        ${sparkline(m.history)}
+      </div>
+      <div class="prob-bar"><div class="prob-bar-fill" style="width: ${pct}%"></div></div>
+      <div class="market-buttons">
+        <button class="bet-btn bet-yes" data-side="yes" data-id="${m.id}">
+          <span class="side">Buy YES</span>
+          <span class="price mono">${yesCents}¢</span>
+        </button>
+        <button class="bet-btn bet-no" data-side="no" data-id="${m.id}">
+          <span class="side">Buy NO</span>
+          <span class="price mono">${noCents}¢</span>
+        </button>
+      </div>
+      <div class="market-footer">
+        <span>${formatMoney(m.volume)} vol</span>
+        <span>+${Math.round(m.volume / 50000)} XP / trade</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderMarkets() {
+  const grid = document.getElementById('marketGrid');
+  const filtered = markets.filter(m => activeCategory === 'all' || m.category === activeCategory);
+  grid.innerHTML = filtered.map(renderMarketCard).join('');
+
+  // Bind events
+  grid.querySelectorAll('.market-card').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('.bet-btn')) return;
+      const id = parseInt(card.dataset.id);
+      openMarket(id, 'yes');
+    });
+  });
+  grid.querySelectorAll('.bet-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = parseInt(btn.dataset.id);
+      const side = btn.dataset.side;
+      openMarket(id, side);
+    });
+  });
+}
+
+function renderModalChart(history) {
+  const w = 500, h = 160, pad = 8;
+  const min = Math.min(...history);
+  const max = Math.max(...history);
+  const range = (max - min) || 0.1;
+  const step = (w - pad*2) / (history.length - 1);
+  const pts = history.map((v, i) => ({
+    x: pad + i * step,
+    y: pad + (h - pad*2) - ((v - min) / range) * (h - pad*2)
+  }));
+  const linePoints = pts.map(p => `${p.x},${p.y}`).join(' ');
+  const areaPoints = `${pad},${h-pad} ${linePoints} ${w-pad},${h-pad}`;
+
+  return `<svg class="chart-svg" viewBox="0 0 ${w} ${h+30}" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#9FE870" stop-opacity="0.3"/>
+        <stop offset="100%" stop-color="#9FE870" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <polygon points="${areaPoints}" fill="url(#chartGrad)"/>
+    <polyline points="${linePoints}" fill="none" stroke="#9FE870" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3" fill="#9FE870"/>`).join('')}
+    <text x="${pad}" y="${h+20}" fill="#5a625c" font-size="10" font-family="JetBrains Mono">30d ago</text>
+    <text x="${w-pad}" y="${h+20}" fill="#5a625c" font-size="10" font-family="JetBrains Mono" text-anchor="end">now</text>
+  </svg>`;
+}
+
+function openMarket(id, side) {
+  currentMarket = markets.find(m => m.id === id);
+  currentSide = side;
+  currentAmount = 0;
+  renderModal();
+  document.getElementById('modal').classList.add('open');
+}
+
+function renderModal() {
+  const m = currentMarket;
+  const pct = Math.round(m.yesPrice * 100);
+  const yesCents = Math.round(m.yesPrice * 100);
+  const noCents = 100 - yesCents;
+  const sidePrice = currentSide === 'yes' ? m.yesPrice : (1 - m.yesPrice);
+  const shares = currentAmount > 0 && sidePrice > 0 ? currentAmount / sidePrice : 0;
+  const maxPayout = shares * 1;
+
+  // Fake recent activity
+  const recentActivity = [
+    { who: '0xpudgy.abs', side: 'YES', amount: 250 },
+    { who: '0xfrosty.abs', side: 'NO', amount: 80 },
+    { who: '0xluca.abs', side: 'YES', amount: 1200 },
+    { who: '0xpenguin.abs', side: 'YES', amount: 50 },
+    { who: '0xicicle.abs', side: 'NO', amount: 175 }
+  ];
+
+  document.getElementById('modalLeft').innerHTML = `
+    <div style="display:flex; gap:12px; align-items:center; margin-bottom:8px;">
+      <span class="cat-tag ${m.category}">${m.category.toUpperCase()}</span>
+      <span style="color: var(--text-faint); font-size:13px;">Ends in ${m.endsIn}</span>
+    </div>
+    <div class="modal-title">${m.emoji} ${m.title}</div>
+    <div class="modal-meta">
+      <span>${formatMoney(m.volume)} volume</span>
+      <span>•</span>
+      <span>${pct}% chance YES</span>
+    </div>
+    <div class="modal-chart">${renderModalChart(m.history)}</div>
+    <p style="color: var(--text-dim); font-size:14px; line-height:1.5; margin-bottom:24px;">${m.desc}</p>
+    <div class="activity-list">
+      <h3>Recent activity</h3>
+      ${recentActivity.map(a => `
+        <div class="activity-item">
+          <span class="who">${a.who}</span>
+          <span class="action">
+            bought <span class="${a.side === 'YES' ? 'yes-pill' : 'no-pill'}">${a.side}</span>
+            <span class="amt">$${a.amount}</span>
+          </span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  document.getElementById('modalRight').innerHTML = `
+    <div class="bet-panel">
+      <h3>Place your bet</h3>
+      <div class="side-toggle">
+        <button class="${currentSide === 'yes' ? 'active-yes' : ''}" id="sideYes">YES · ${yesCents}¢</button>
+        <button class="${currentSide === 'no' ? 'active-no' : ''}" id="sideNo">NO · ${noCents}¢</button>
+      </div>
+      <div class="amount-input-wrap">
+        <div class="label">Amount (USDC)</div>
+        <input type="number" id="amountInput" placeholder="0" value="${currentAmount || ''}" min="0" step="1"/>
+      </div>
+      <div class="quick-amounts">
+        <button class="quick-amount" data-amt="10">$10</button>
+        <button class="quick-amount" data-amt="50">$50</button>
+        <button class="quick-amount" data-amt="100">$100</button>
+        <button class="quick-amount" data-amt="500">$500</button>
+      </div>
+      <div class="payout-preview">
+        <div class="payout-row">
+          <span class="label">Shares</span>
+          <span class="val">${shares.toFixed(2)}</span>
+        </div>
+        <div class="payout-row">
+          <span class="label">Avg price</span>
+          <span class="val">${(sidePrice * 100).toFixed(0)}¢</span>
+        </div>
+        <div class="payout-row">
+          <span class="label">Fee</span>
+          <span class="val">Free (gasless)</span>
+        </div>
+        <div class="payout-row highlight">
+          <span class="label">Max payout if ${currentSide.toUpperCase()} wins</span>
+          <span class="val">$${maxPayout.toFixed(2)}</span>
+        </div>
+      </div>
+      <button class="place-bet" id="placeBetBtn" ${currentAmount <= 0 ? 'disabled' : ''}>
+        ${currentAmount > 0 ? `Buy ${currentSide.toUpperCase()} · $${currentAmount}` : 'Enter an amount'}
+      </button>
+      <p style="text-align:center; color: var(--text-faint); font-size:11px; margin-top:12px;">
+        Gasless via Abstract Global Wallet · +${Math.max(1, Math.floor(currentAmount/10))} XP on trade
+      </p>
+    </div>
+  `;
+
+  // Bind interactions
+  document.getElementById('sideYes').onclick = () => { currentSide = 'yes'; renderModal(); };
+  document.getElementById('sideNo').onclick = () => { currentSide = 'no'; renderModal(); };
+  document.getElementById('amountInput').oninput = (e) => {
+    currentAmount = parseFloat(e.target.value) || 0;
+    renderModal();
+    // Re-focus to keep typing smooth
+    const inp = document.getElementById('amountInput');
+    inp.focus();
+    inp.setSelectionRange(inp.value.length, inp.value.length);
+  };
+  document.querySelectorAll('.quick-amount').forEach(b => {
+    b.onclick = () => { currentAmount = parseFloat(b.dataset.amt); renderModal(); };
+  });
+  document.getElementById('placeBetBtn').onclick = placeBet;
+}
+
+function placeBet() {
+  if (currentAmount <= 0) return;
+  const m = currentMarket;
+  const sidePrice = currentSide === 'yes' ? m.yesPrice : (1 - m.yesPrice);
+  const shares = currentAmount / sidePrice;
+  positions.push({
+    marketId: m.id,
+    market: m.title,
+    emoji: m.emoji,
+    side: currentSide,
+    amount: currentAmount,
+    shares,
+    entryPrice: sidePrice,
+    currentPrice: sidePrice,
+    timestamp: Date.now()
+  });
+
+  // Award XP
+  const xpEl = document.getElementById('xpVal');
+  const cur = parseInt(xpEl.textContent.replace(/,/g,''));
+  const earned = Math.max(1, Math.floor(currentAmount / 10));
+  xpEl.textContent = (cur + earned).toLocaleString();
+
+  // Close modal + toast
+  document.getElementById('modal').classList.remove('open');
+  showToast(`Bet placed: $${currentAmount} on ${currentSide.toUpperCase()} · +${earned} XP`);
+
+  // Subtly nudge market price (simulate impact)
+  if (currentSide === 'yes') m.yesPrice = Math.min(0.99, m.yesPrice + 0.01);
+  else m.yesPrice = Math.max(0.01, m.yesPrice - 0.01);
+  m.history.push(m.yesPrice);
+  if (m.history.length > 14) m.history.shift();
+  m.volume += currentAmount;
+
+  renderMarkets();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  // Re-add the checkmark via CSS pseudo-element by toggling class
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function renderPortfolio() {
+  const wrap = document.getElementById('portfolioContent');
+  if (positions.length === 0) {
+    wrap.innerHTML = `
+      <div class="portfolio-empty">
+        <div style="font-size:48px; margin-bottom:16px;">📊</div>
+        <h3>No positions yet</h3>
+        <p>Place your first bet to start building your portfolio.</p>
+        <button class="wallet-btn" onclick="switchView('markets')">Browse markets</button>
+      </div>
+    `;
+    return;
+  }
+  const totalInvested = positions.reduce((s, p) => s + p.amount, 0);
+  const totalValue = positions.reduce((s, p) => s + p.shares * p.currentPrice, 0);
+  const pnl = totalValue - totalInvested;
+  const pnlPct = (pnl / totalInvested) * 100;
+
+  wrap.innerHTML = `
+    <div class="stats" style="margin-bottom:32px;">
+      <div class="stat">
+        <div class="stat-label">Active positions</div>
+        <div class="stat-value">${positions.length}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Total invested</div>
+        <div class="stat-value">$${totalInvested.toFixed(0)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Current value</div>
+        <div class="stat-value">$${totalValue.toFixed(2)}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Unrealized P&L</div>
+        <div class="stat-value ${pnl >= 0 ? 'pos-pnl-pos' : 'pos-pnl-neg'}">${pnl >= 0 ? '+' : ''}$${pnl.toFixed(2)}</div>
+        <div class="stat-delta">${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%</div>
+      </div>
+    </div>
+    ${positions.map(p => {
+      const value = p.shares * p.currentPrice;
+      const ppnl = value - p.amount;
+      return `
+        <div class="position-card">
+          <div>
+            <div class="pos-title">${p.emoji} ${p.market}</div>
+            <div class="pos-meta">
+              <span class="${p.side === 'yes' ? 'pos-side-yes' : 'pos-side-no'}">${p.side.toUpperCase()}</span>
+              · ${p.shares.toFixed(2)} shares @ ${(p.entryPrice*100).toFixed(0)}¢
+            </div>
+          </div>
+          <div class="pos-stat">
+            <div class="pos-stat-label">Invested</div>
+            <div class="pos-stat-val">$${p.amount.toFixed(0)}</div>
+          </div>
+          <div class="pos-stat">
+            <div class="pos-stat-label">Value</div>
+            <div class="pos-stat-val">$${value.toFixed(2)}</div>
+          </div>
+          <div class="pos-stat">
+            <div class="pos-stat-label">P&L</div>
+            <div class="pos-stat-val ${ppnl >= 0 ? 'pos-pnl-pos' : 'pos-pnl-neg'}">${ppnl >= 0 ? '+' : ''}$${ppnl.toFixed(2)}</div>
+          </div>
+        </div>
+      `;
+    }).join('')}
+  `;
+}
+
+function switchView(v) {
+  activeView = v;
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.view === v);
+  });
+  document.getElementById('marketsWrap').classList.toggle('hidden', v !== 'markets');
+  document.getElementById('portfolioWrap').classList.toggle('active', v === 'portfolio');
+  if (v === 'portfolio') renderPortfolio();
+}
+
+// ===== EVENTS =====
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const v = btn.dataset.view;
+    if (v === 'markets' || v === 'portfolio') switchView(v);
+    else showToast(`${v.charAt(0).toUpperCase() + v.slice(1)} view coming soon`);
+  });
+});
+
+document.getElementById('categories').addEventListener('click', e => {
+  const btn = e.target.closest('.cat-btn');
+  if (!btn) return;
+  activeCategory = btn.dataset.cat;
+  document.querySelectorAll('#categories .cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMarkets();
+});
+
+document.getElementById('modalClose').onclick = () => {
+  document.getElementById('modal').classList.remove('open');
+};
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+});
+
+document.getElementById('walletBtn').addEventListener('click', () => {
+  showToast('Connected via Abstract Global Wallet');
+});
+
+// Init
+renderMarkets();
+</script>
+</body>
+</html>
